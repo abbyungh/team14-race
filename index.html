@@ -30,6 +30,9 @@ input,select,textarea{width:100%;background:#fff;border:1px solid #b9c4bc;border
 label{display:block;font-size:14px;color:var(--mut)}label>*{margin-top:3px;font-size:16px;color:var(--ink)}
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.w{grid-column:1/-1}
 .names{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.names p{grid-column:1/-1}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal span{text-align:center;font-size:13px;color:var(--mut)}
+.day{border:1px solid var(--line);background:#fff;border-radius:8px;min-height:58px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}.day.now{border:2px solid var(--jade)}.day[aria-pressed=true]{background:var(--ink);color:#fff}.day b{font-size:13px;font-weight:600;background:var(--jade2);color:var(--jade);border-radius:6px;padding:1px 5px;white-space:nowrap}
+.vis{display:flex;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;min-height:44px}.vis b{flex:0 0 72px}.vis span{overflow-wrap:anywhere}.vis:last-child{border:0}.chips{display:flex;flex-wrap:wrap;gap:8px}
 dialog{border:0;border-radius:14px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:90vh;color:inherit}dialog::backdrop{background:#17261f88}
 pre{white-space:pre-wrap;font:inherit;background:var(--bg);padding:12px;border-radius:8px;margin:0 0 12px}
 .gate{max-width:420px;margin:10vh auto}.err{color:var(--org);font-size:14px;min-height:1.4em}
@@ -104,6 +107,27 @@ function editCase(c){const own=!c||c.owner===S.me.name||S.me.admin,d=$('#dlg'),v
   if(!own)form.querySelectorAll('input,select,textarea').forEach(x=>x.disabled=true);
   const ns=c?S.notes.filter(n=>n.caseId===c.id):[],nt=h('input',{'aria-label':'留言',maxlength:300,required:true,placeholder:'提醒、建議或加油'});
   d.replaceChildren(h('header',{},h('h1',{},c?c.client:'新增案件'),h('button',{class:'link',onclick:()=>d.close()},'關閉')),form,...(c?[h('h2',{},'留言'),...ns.map(n=>h('p',{style:'margin-bottom:8px;overflow-wrap:anywhere'},h('b',{},n.by),' ',n.text,' ',h('span',{class:'mut'},n.at.slice(5)))),h('form',{onsubmit:e=>{e.preventDefault();go('addNote',{caseId:c.id,text:nt.value},'已留言')}},h('div',{class:'w'},nt),h('button',{class:'btn w'},'送出留言'))]:[]));d.showModal()}
+let calM=null,calD=null;
+const WD='日一二三四五六',visitsOn=d=>(S.visits||[]).filter(v=>v.date===d&&S.members.includes(v.name)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||S.members.indexOf(a.name)-S.members.indexOf(b.name));
+function vCal(){calD=calD||S.today;calM=calM||calD.slice(0,7);
+  const [y,m]=calM.split('-').map(Number),first=calM+'-01',lead=(new Date(Date.parse(first)).getUTCDay()+6)%7,n=new Date(Date.UTC(y,m,0)).getUTCDate();
+  const mv=k=>{const t=new Date(Date.UTC(y,m-1+k,1)).toISOString();calM=t.slice(0,7);calD=calM===S.today.slice(0,7)?S.today:t.slice(0,10);render()};
+  const vs=visitsOn(calD),has=new Set(vs.map(v=>v.name)),yes=S.members.filter(x=>has.has(x)),no=S.members.filter(x=>!has.has(x)),title=`${md(calD)}（${WD[new Date(Date.parse(calD)).getUTCDay()]}）`;
+  const txt=`【${title}約訪】${yes.length}／${S.members.length} 人有約訪\n`+yes.map(x=>`・${x} ${vs.filter(v=>v.name===x).length} 場`).join('\n')+(yes.length?'\n':'')+(no.length?'還沒有約訪：'+no.join('、'):'全員都有約訪！');
+  return[h('div',{class:'row',style:'justify-content:space-between;margin-bottom:12px'},h('button',{class:'btn',onclick:()=>mv(-1)},'上個月'),h('strong',{},`${y} 年 ${m} 月`),h('button',{class:'btn',onclick:()=>mv(1)},'下個月')),
+   h('div',{class:'cal'},[...'一二三四五六日'].map(x=>h('span',{},x)),Array.from({length:lead},()=>h('span')),Array.from({length:n},(_,i)=>{const d=calM+'-'+String(i+1).padStart(2,'0'),k=new Set(visitsOn(d).map(v=>v.name)).size;return h('button',{class:'day'+(d===S.today?' now':''),'aria-pressed':String(d===calD),'aria-label':`${md(d)}，${k} 人有約訪`,onclick:()=>{calD=d;render()}},String(i+1),k?h('b',{},k+'人'):h('i'))})),
+   h('div',{class:'row',style:'justify-content:space-between;margin:24px 0 10px'},h('h2',{style:'margin:0'},title),h('button',{class:'btn pri',onclick:()=>editVisit()},'新增我的約訪')),
+   h('div',{class:'card'},h('p',{class:'mut'},`有約訪 ${yes.length} 人`),vs.length?vs.map(v=>h('button',{class:'vis',onclick:()=>editVisit(v)},h('b',{},v.name),h('span',{},`${v.time||'時間未填'}　${v.client}`))):h('p',{style:'padding-top:8px'},'這天還沒有人有約訪。')),
+   h('div',{class:'card'},h('p',{class:'mut',style:'margin-bottom:8px'},`沒有約訪 ${no.length} 人`),no.length?h('div',{class:'chips'},no.map(x=>h('span',{class:'tag t-warn'},x))):h('p',{},'全員都有約訪！')),
+   h('div',{class:'row'},h('button',{class:'btn',onclick:()=>copy(txt)},'複製當天名單'),lineBtn(txt,'傳到 LINE')),
+   h('p',{class:'mut',style:'margin-top:12px'},'案件狀態是「已約時間」或「約定簽約」，而且有填下次行動日，就會自動出現在這裡。')]}
+function editVisit(v){const d=$('#dlg'),own=!v||v.name===S.me.name||S.me.admin,mine=S.cases.filter(c=>c.owner===S.me.name&&c.status!=='未成交');
+  const go=async(a,x,ok)=>{if(await act(a,x,ok))d.close()},cl=h('input',{name:'client',maxlength:40,required:true,value:v?v.client:'',autocomplete:'off'}),wrap=h('label',{class:'w'},'客戶代稱（不放電話、證號、病史）',cl);
+  const pick=!v&&mine.length&&h('select',{name:'caseId',onchange:e=>{const c=mine.find(x=>x.id===e.target.value);cl.value=c?c.client:'';wrap.hidden=!!c}},h('option',{value:''},'不在案件裡，自己填'),mine.map(c=>h('option',{value:c.id},c.client+(c.product?'・'+c.product:''))));
+  const f=h('form',{onsubmit:e=>{e.preventDefault();const x=Object.fromEntries(new FormData(e.target));go('saveVisit',{...x,id:v&&v.id,rev:v&&v.rev},'已儲存')}},pick&&h('label',{class:'w'},'從我的案件選',pick),wrap,h('label',{},'日期',h('input',{type:'date',name:'date',required:true,value:v?v.date:calD})),h('label',{},'時間',h('input',{type:'time',name:'time',value:v?v.time:''})),
+    own&&h('div',{class:'w row'},h('button',{class:'btn pri'},'儲存'),v&&h('button',{type:'button',class:'btn bad',onclick:e=>{const b=e.target;if(b.dataset.y)go('deleteVisit',{id:v.id},'已刪除');else{b.dataset.y=1;b.textContent='確定刪除？'}}},'刪除')));
+  if(!own)f.querySelectorAll('input,select').forEach(x=>x.disabled=true);
+  d.replaceChildren(h('header',{},h('h1',{},v?v.name+'的約訪':'新增我的約訪'),h('button',{class:'link',onclick:()=>d.close()},'關閉')),f);d.showModal()}
 const iso=t=>new Date(t).toISOString().slice(0,10),week=d=>{const t=Date.parse(d),w=(new Date(t).getUTCDay()+6)%7;return iso(t-w*864e5)};
 let wk=null;
 function vPledge(){wk=wk||week(S.today);const end=iso(Date.parse(wk)+6*864e5),of=n=>S.pledges.find(p=>p.week===wk&&p.name===n),mine=of(S.me.name)||{},mv=n=>{wk=iso(Date.parse(wk)+n*7*864e5);render()};
@@ -117,8 +141,8 @@ function vPledge(){wk=wk||week(S.today);const end=iso(Date.parse(wk)+6*864e5),of
    S.pledges.filter(p=>p.week===wk&&p.help).map(p=>h('p',{class:'card'},h('b',{},p.name+' 需要幫忙：'),p.help))]}
 function render(){const a=$('#app'),nav=$('#nav');nav.hidden=!S;if(!token||!api)return a.replaceChildren(gate());if(!S)return a.replaceChildren(h('p',{class:'gate mut'},'載入中…'),h('p',{style:'text-align:center'},h('button',{class:'link',onclick:()=>refresh()},'重新整理')));
   const inv=link();
-  a.replaceChildren(h('header',{},h('div',{},h('h1',{},{戰況:'第14區 業績競賽',案件:'案件',行動:'本週行動'}[tab]),h('p',{class:'mut'},clock())),h('button',{class:'link',onclick:()=>refresh()},'重新整理')),...[({戰況:vBoard,案件:vCases,行動:vPledge})[tab]()].flat(9).filter(Boolean),
+  a.replaceChildren(h('header',{},h('div',{},h('h1',{},{戰況:'第14區 業績競賽',案件:'案件',日曆:'約訪日曆',行動:'本週行動'}[tab]),h('p',{class:'mut'},clock())),h('button',{class:'link',onclick:()=>refresh()},'重新整理')),...[({戰況:vBoard,案件:vCases,日曆:vCal,行動:vPledge})[tab]()].flat(9).filter(Boolean),
    h('div',{class:'row',style:'justify-content:center;margin-top:20px'},h('span',{class:'mut'},S.me.name),S.me.admin&&h('button',{class:'link',onclick:()=>copy(inv)},'複製組員邀請連結'),h('button',{class:'link',onclick:()=>{token=null;S=null;LS.set('token',null);render()}},'換人')));
-  nav.replaceChildren(...['戰況','案件','行動'].map(t=>h('button',{'aria-current':t===tab?'page':null,onclick:()=>{tab=t;render();scrollTo(0,0)}},t)))}
+  nav.replaceChildren(...['戰況','案件','日曆','行動'].map(t=>h('button',{'aria-current':t===tab?'page':null,onclick:()=>{tab=t;render();scrollTo(0,0)}},t)))}
 render();refresh();setInterval(()=>{if(!document.hidden&&!$('#dlg').open)refresh(true)},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#dlg').open)refresh(true)});
 </script></body></html>
