@@ -44,8 +44,11 @@ const LS={get:k=>{try{return localStorage.getItem('race.'+k)}catch{return null}}
 const fmt=(n,d=1)=>Number(n||0).toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d});
 const STATUS=['問卷階段','待約訪','已約時間','已提案','失聯待追','約定簽約','已成交','未成交'];
 let api=LS.get('api'),token=LS.get('token'),S=null,tab='戰況',who='',flt='',busy=false,seq=0;
-const m=location.hash.match(/^#s=([\w-]{20,200})$/);
-if(m){if(m[1]!==api){token=null;LS.set('token',null)}api=m[1];LS.set('api',api);history.replaceState(null,'',location.pathname+location.search)}
+const KEY=/[?#&]s=([\w-]{20,200})(?=[&#]|$)/,link=()=>location.origin+location.pathname+'?s='+api+'&openExternalBrowser=1';
+const m=location.href.match(KEY);
+if(m){if(m[1]!==api){token=null;LS.set('token',null)}api=m[1];LS.set('api',api)}
+// 網址保留鑰匙，加到主畫面或書籤後仍能直接開
+const keep=()=>{if(api&&location.href!==link())history.replaceState(null,'',link())};keep();
 let tt;function toast(x){const t=$('#toast');t.textContent=x;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
 async function call(action,extra={}){
   let r;try{r=await(await fetch(`https://script.google.com/macros/s/${api}/exec`,{method:'POST',body:JSON.stringify({action,token,...extra})})).json()}catch{throw Error('連不上後端，請檢查網路或稍後再試')}
@@ -68,7 +71,7 @@ const lineBtn=(t,l)=>h('a',{class:'btn',href:line(t),target:'_blank',rel:'noopen
 function gate(){
   const err=h('p',{class:'err',role:'alert'});
   if(!api){const i=h('input',{id:'u',required:true,placeholder:'貼上完整的邀請連結',autocomplete:'off'});
-    return h('div',{class:'gate card'},h('h1',{},'請用邀請連結打開'),h('p',{class:'mut'},'這個網址少了後半段。請回 LINE 群組點完整的邀請連結，或把它貼在這裡。開過一次，這個瀏覽器就會記住。'),h('form',{style:'margin-top:16px',onsubmit:e=>{e.preventDefault();const v=i.value.trim(),x=v.match(/#s=([\w-]{20,200})$/)||v.match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]{20,200})\/exec$/);if(!x)return err.textContent='連結不完整，請從 LINE 複製整串再貼一次';api=x[1];LS.set('api',api);render()}},h('label',{class:'w'},'邀請連結',i),h('div',{class:'w'},err),h('button',{class:'btn pri w'},'進入')))}
+    return h('div',{class:'gate card'},h('h1',{},'請用邀請連結打開'),h('p',{class:'mut'},'這個網址少了後半段。請回 LINE 群組點完整的邀請連結，或把它貼在這裡。開過一次，這個瀏覽器就會記住。'),h('form',{style:'margin-top:16px',onsubmit:e=>{e.preventDefault();const v=i.value.trim(),x=v.match(KEY)||v.match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]{20,200})\/exec$/);if(!x)return err.textContent='連結不完整，請從 LINE 複製整串再貼一次';api=x[1];LS.set('api',api);keep();render()}},h('label',{class:'w'},'邀請連結',i),h('div',{class:'w'},err),h('button',{class:'btn pri w'},'進入')))}
   const box=h('div',{class:'names'},h('p',{class:'mut'},'載入名單…'));
   call('names').then(r=>box.replaceChildren(...r.names.map(n=>h('button',{class:'btn',onclick:async()=>{if(busy)return;busy=true;err.textContent='';box.querySelectorAll('button').forEach(b=>b.disabled=true);try{const t=await call('login',{name:n});token=t.token;S=await call('load');LS.set('token',token);busy=false;render()}catch(x){busy=false;token=null;err.textContent=x.message;box.querySelectorAll('button').forEach(b=>b.disabled=false)}}},n)))).catch(e=>{box.replaceChildren(h('button',{class:'btn',onclick:render},'再試一次'));err.textContent=e.message});
   return h('div',{class:'gate card'},h('h1',{},'第14區 業績競賽'),h('p',{class:'mut',style:'margin:4px 0 16px'},'你是誰？點名字進入。'),box,err)}
@@ -113,7 +116,7 @@ function vPledge(){wk=wk||week(S.today);const end=iso(Date.parse(wk)+6*864e5),of
    h('div',{class:'card scroll'},h('table',{},h('thead',{},h('tr',{},['組員','約訪','簽單','提醒誰','結果'].map(x=>h('th',{scope:'col'},x)))),h('tbody',{},S.members.map(n=>{const p=of(n),[t,c]=res(p),g=(a,b)=>p?`${p[a]||0}／${p[b]||0}`:'—';return h('tr',{},h('td',{},n),h('td',{},g('doneMeet','planMeet')),h('td',{},g('doneSign','planSign')),h('td',{},buddyOf(n)||'—'),h('td',{},h('span',{class:'tag '+c},t)))})))),
    S.pledges.filter(p=>p.week===wk&&p.help).map(p=>h('p',{class:'card'},h('b',{},p.name+' 需要幫忙：'),p.help))]}
 function render(){const a=$('#app'),nav=$('#nav');nav.hidden=!S;if(!token||!api)return a.replaceChildren(gate());if(!S)return a.replaceChildren(h('p',{class:'gate mut'},'載入中…'),h('p',{style:'text-align:center'},h('button',{class:'link',onclick:()=>refresh()},'重新整理')));
-  const inv=location.origin+location.pathname+'?openExternalBrowser=1#s='+api;
+  const inv=link();
   a.replaceChildren(h('header',{},h('div',{},h('h1',{},{戰況:'第14區 業績競賽',案件:'案件',行動:'本週行動'}[tab]),h('p',{class:'mut'},clock())),h('button',{class:'link',onclick:()=>refresh()},'重新整理')),...[({戰況:vBoard,案件:vCases,行動:vPledge})[tab]()].flat(9).filter(Boolean),
    h('div',{class:'row',style:'justify-content:center;margin-top:20px'},h('span',{class:'mut'},S.me.name),S.me.admin&&h('button',{class:'link',onclick:()=>copy(inv)},'複製組員邀請連結'),h('button',{class:'link',onclick:()=>{token=null;S=null;LS.set('token',null);render()}},'換人')));
   nav.replaceChildren(...['戰況','案件','行動'].map(t=>h('button',{'aria-current':t===tab?'page':null,onclick:()=>{tab=t;render();scrollTo(0,0)}},t)))}
