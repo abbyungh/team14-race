@@ -29,6 +29,7 @@ nav button[aria-current=page]{color:var(--jade);font-weight:700;border-top-color
 input,select,textarea{width:100%;background:#fff;border:1px solid #b9c4bc;border-radius:8px;padding:10px;min-height:44px}textarea{min-height:72px}
 label{display:block;font-size:14px;color:var(--mut)}label>*{margin-top:3px;font-size:16px;color:var(--ink)}
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.w{grid-column:1/-1}
+.names{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.names p{grid-column:1/-1}
 dialog{border:0;border-radius:14px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:90vh;color:inherit}dialog::backdrop{background:#17261f88}
 pre{white-space:pre-wrap;font:inherit;background:var(--bg);padding:12px;border-radius:8px;margin:0 0 12px}
 .gate{max-width:420px;margin:10vh auto}.err{color:var(--org);font-size:14px;min-height:1.4em}
@@ -68,8 +69,9 @@ function gate(){
   const err=h('p',{class:'err',role:'alert'});
   if(!api){const i=h('input',{id:'u',required:true,placeholder:'https://script.google.com/macros/s/…/exec',autocomplete:'off'});
     return h('div',{class:'gate card'},h('h1',{},'連接後端'),h('p',{class:'mut'},'組員請直接點管理員給的邀請連結。管理員請貼上 Apps Script 部署後的網址。'),h('form',{style:'margin-top:16px',onsubmit:e=>{e.preventDefault();const x=i.value.trim().match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]{20,200})\/exec$/);if(!x)return err.textContent='網址要以 /exec 結尾，請重新複製部署網址';api=x[1];LS.set('api',api);render()}},h('label',{class:'w'},'部署網址',i),h('div',{class:'w'},err),h('button',{class:'btn pri w'},'連接')))}
-  const n=h('input',{required:true,autocomplete:'username'}),c=h('input',{type:'password',required:true,autocomplete:'current-password'}),b=h('button',{class:'btn pri w'},'登入');
-  return h('div',{class:'gate card'},h('h1',{},'第14區 業績競賽'),h('form',{style:'margin-top:16px',onsubmit:async e=>{e.preventDefault();b.disabled=true;err.textContent='';try{const r=await call('login',{name:n.value.trim(),code:c.value.trim()});token=r.token;LS.set('token',token);S=await call('load');render()}catch(x){err.textContent=x.message}b.disabled=false}},h('label',{class:'w'},'名字',n),h('label',{class:'w'},'通行碼',c),h('div',{class:'w'},err),b,h('button',{type:'button',class:'link w',onclick:()=>{api=null;LS.set('api',null);render()}},'更換後端網址')))}
+  const box=h('div',{class:'names'},h('p',{class:'mut'},'載入名單…'));
+  call('names').then(r=>box.replaceChildren(...r.names.map(n=>h('button',{class:'btn',onclick:async()=>{if(busy)return;busy=true;err.textContent='';box.querySelectorAll('button').forEach(b=>b.disabled=true);try{const t=await call('login',{name:n});token=t.token;S=await call('load');LS.set('token',token);busy=false;render()}catch(x){busy=false;token=null;err.textContent=x.message;box.querySelectorAll('button').forEach(b=>b.disabled=false)}}},n)))).catch(e=>{box.replaceChildren(h('button',{class:'btn',onclick:render},'再試一次'));err.textContent=e.message});
+  return h('div',{class:'gate card'},h('h1',{},'第14區 業績競賽'),h('p',{class:'mut',style:'margin:4px 0 16px'},'你是誰？點名字進入。'),box,err)}
 function vBoard(){const p=stats(),bud=myBuddy();
   const goal=(t,z)=>{const e=eff(p,t,'won'),x=eff(p,t,'exp'),top=Math.max(0,...p.map(q=>q.exp)),oth=p.reduce((a,q)=>a+q.exp,0)-top;return h('section',{class:'card goal'},h('div',{},h('p',{class:'mut'},`目標 ${t}B・整組獎金 ${fmt(z,0)}`),h('p',{class:'big'},fmt(e)+'B')),h('p',{class:'gap'},e>=t?'達標':`還差 ${fmt(t-e)}B`),
     h('div',{class:'track',role:'img','aria-label':`有效業績 ${fmt(e)}B，目標 ${t}B`},p.filter(q=>q.won>0).map(q=>h('i',{style:`width:${Math.min(q.won,t/2)/t*100}%;background:${q.col}`}))),
@@ -110,7 +112,7 @@ function vPledge(){wk=wk||week(S.today);const end=iso(Date.parse(wk)+6*864e5),of
 function render(){const a=$('#app'),nav=$('#nav');nav.hidden=!S;if(!token||!api)return a.replaceChildren(gate());if(!S)return a.replaceChildren(h('p',{class:'gate mut'},'載入中…'),h('p',{style:'text-align:center'},h('button',{class:'link',onclick:()=>refresh()},'重新整理')));
   const inv=location.origin+location.pathname+'?openExternalBrowser=1#s='+api;
   a.replaceChildren(h('header',{},h('div',{},h('h1',{},{戰況:'第14區 業績競賽',案件:'案件',承諾:'每週承諾'}[tab]),h('p',{class:'mut'},clock())),h('button',{class:'link',onclick:()=>refresh()},'重新整理')),...[({戰況:vBoard,案件:vCases,承諾:vPledge})[tab]()].flat(9).filter(Boolean),
-   h('div',{class:'row',style:'justify-content:center;margin-top:20px'},h('span',{class:'mut'},S.me.name),S.me.admin&&h('button',{class:'link',onclick:()=>copy(inv)},'複製組員邀請連結'),h('button',{class:'link',onclick:()=>{token=null;S=null;LS.set('token',null);render()}},'登出')));
+   h('div',{class:'row',style:'justify-content:center;margin-top:20px'},h('span',{class:'mut'},S.me.name),S.me.admin&&h('button',{class:'link',onclick:()=>copy(inv)},'複製組員邀請連結'),h('button',{class:'link',onclick:()=>{token=null;S=null;LS.set('token',null);render()}},'換人')));
   nav.replaceChildren(...['戰況','案件','承諾'].map(t=>h('button',{'aria-current':t===tab?'page':null,onclick:()=>{tab=t;render();scrollTo(0,0)}},t)))}
 render();refresh();setInterval(()=>{if(!document.hidden&&!$('#dlg').open)refresh(true)},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#dlg').open)refresh(true)});
 </script></body></html>
