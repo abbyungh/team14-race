@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>第14區 業績競賽</title>
+<style>
+:root{--bg:#f3f5f1;--card:#fff;--ink:#17261f;--mut:#5d6b64;--line:#dce2dc;--jade:#0a6b50;--jade2:#e0efe8;--org:#b93f14;--org2:#fde8dd;--amb:#7a5600;--amb2:#fbefc9;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #58b394;outline-offset:2px}
+main{max-width:920px;margin:auto;padding:20px 16px 96px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:28px 0 10px}p{margin:0}.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 14px;min-height:44px;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
+.pri{background:var(--jade);border-color:var(--jade);color:#fff;font-weight:600}.bad{color:var(--org)}.link{border:0;background:none;padding:8px;color:var(--mut);text-decoration:underline}
+.btn:disabled{opacity:.5}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+nav{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:2}
+nav button{flex:1;max-width:200px;border:0;background:none;padding:14px 4px;color:var(--mut);border-top:3px solid transparent}
+nav button[aria-current=page]{color:var(--jade);font-weight:700;border-top-color:var(--jade)}
+.goal{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:end}.big{font-size:34px;font-weight:700;line-height:1.15}.gap{text-align:right;font-weight:700;color:var(--org)}
+.track{grid-column:1/-1;position:relative;height:26px;background:#e8ece7;border-radius:6px;display:flex;overflow:hidden;margin-top:6px}
+.track i{height:100%;border-right:2px solid #fff}.track:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed var(--ink);opacity:.45}
+.legend{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}.legend b{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{font-size:14px;color:var(--mut);font-weight:500}td,th{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}tr:last-child td{border:0}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:6px;background:#edf0ed;white-space:nowrap}.t-hot{background:var(--org2);color:var(--org);font-weight:600}.t-warn{background:var(--amb2);color:var(--amb)}.t-ok{background:var(--jade2);color:var(--jade)}
+.case{display:grid;grid-template-columns:1fr auto;gap:4px 12px;width:100%;text-align:left}.case strong{font-size:17px}.case .r{text-align:right}
+.case span,.case strong{overflow-wrap:anywhere}
+.filters{display:flex;gap:8px;margin-bottom:12px}.filters select{flex:1;min-width:0}
+input,select,textarea{width:100%;background:#fff;border:1px solid #b9c4bc;border-radius:8px;padding:10px;min-height:44px}textarea{min-height:72px}
+label{display:block;font-size:14px;color:var(--mut)}label>*{margin-top:3px;font-size:16px;color:var(--ink)}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.w{grid-column:1/-1}
+dialog{border:0;border-radius:14px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:90vh;color:inherit}dialog::backdrop{background:#17261f88}
+pre{white-space:pre-wrap;font:inherit;background:var(--bg);padding:12px;border-radius:8px;margin:0 0 12px}
+.gate{max-width:420px;margin:10vh auto}.err{color:var(--org);font-size:14px;min-height:1.4em}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:9px;max-width:90vw;z-index:9}
+@media(max-width:520px){.big{font-size:28px}td,th{padding:9px 6px}}
+</style></head><body><main id="app"></main><nav id="nav" hidden></nav><dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),COL=['#0a6b50','#e08a2c','#3b6fb5','#a3476f','#6d8b2f','#7657a8','#2f8f9d','#8a5a3c','#c94f5d','#4d5fa8','#b59a1e','#56727a'];
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a||{})){if(v==null||v===false)continue;if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else if(n==='style')e.style.cssText=v;else if(n==='value')e.value=v;else e.setAttribute(n,v===true?'':v)}k.flat(9).forEach(c=>c!=null&&c!==false&&e.append(c));return e};
+const LS={get:k=>{try{return localStorage.getItem('race.'+k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('race.'+k):localStorage.setItem('race.'+k,v)}catch{}}};
+const fmt=(n,d=1)=>Number(n||0).toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d});
+const STATUS=['問卷階段','待約訪','已約時間','已提案','失聯待追','約定簽約','已成交','未成交'];
+let api=LS.get('api'),token=LS.get('token'),S=null,tab='戰況',who='',flt='',busy=false,seq=0;
+const m=location.hash.match(/^#s=([\w-]{20,200})$/);
+if(m){if(m[1]!==api){token=null;LS.set('token',null)}api=m[1];LS.set('api',api);history.replaceState(null,'',location.pathname+location.search)}
+let tt;function toast(x){const t=$('#toast');t.textContent=x;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
+async function call(action,extra={}){
+  let r;try{r=await(await fetch(`https://script.google.com/macros/s/${api}/exec`,{method:'POST',body:JSON.stringify({action,token,...extra})})).json()}catch{throw Error('連不上後端，請檢查網路或稍後再試')}
+  if(!r.ok){if(r.auth){token=null;S=null;LS.set('token',null);if($('#dlg').open)$('#dlg').close();render()}throw Error(r.error)}return r}
+async function act(action,data,ok){if(busy)return false;busy=true;seq++;try{S=await call(action,{data});render();toast(ok);return true}catch(e){toast(e.message);return false}finally{busy=false}}
+async function refresh(quiet){if(!token||busy)return;const n=++seq;try{const r=await call('load');if(n===seq){S=r;if(!(tab==='承諾'&&quiet&&$('main').contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))render()}}catch(e){if(!quiet||!S)toast(e.message)}}
+const days=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5),md=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:'';
+const st=k=>Number(S.settings[k]||0);
+function remind(c){if(c.status==='未成交')return'';if(c.status==='已成交')return'完成';if(!c.nextDate)return'缺行動日';const d=days(c.nextDate,S.today);return d<0?'逾期':d===0?'今天':days(S.today,c.updated)>=st('幾天沒更新提醒')?'太久沒更新':d<=3?'3天內':'正常'}
+const tagc=t=>({逾期:'t-hot',今天:'t-hot',缺行動日:'t-warn',太久沒更新:'t-warn',完成:'t-ok'}[t]||'');
+function expected(c){if(c.status==='已成交')return won(c);const v=[c.low,c.high].filter(x=>x!=='').map(Number);return v.length?v.reduce((a,b)=>a+b)/v.length*st('機率:'+c.status):0}
+const won=c=>c.status==='已成交'&&c.closedDate>=S.settings['開始']&&c.closedDate<=S.settings['結束']?Number(c.actual):0;
+function stats(){return S.members.map((n,i)=>{const cs=S.cases.filter(c=>c.owner===n),k=t=>cs.filter(c=>remind(c)===t).length;return{n,cnt:cs.length,col:COL[i%12],won:cs.reduce((a,c)=>a+won(c),0),exp:cs.reduce((a,c)=>a+expected(c),0),late:k('逾期'),miss:k('缺行動日'),old:k('太久沒更新'),soon:k('今天')+k('3天內')}})}
+const eff=(p,t,k)=>p.reduce((a,x)=>a+Math.min(x[k],t/2),0);
+function clock(){const a=days(S.settings['開始'],S.today),b=days(S.settings['結束'],S.today);return a>0?`距離開始還有 ${a} 天`:b<0?'競賽已結束':b===0?'今天截止':`距離截止還有 ${b} 天`}
+function report(){const p=stats(),t=st('目標1'),t2=st('目標2'),g=eff(p,t,'won')>=t?t2:t,e=eff(p,g,'won');return`【第14區 競賽戰況 ${md(S.today)}】${clock()}\n有效業績 ${fmt(e)}B，${e>=g?`${g}B 達標！`:`離 ${g}B 還差 ${fmt(g-e)}B`}\n`+p.filter(x=>x.cnt).map(x=>`・${x.n}：成交 ${fmt(x.won)}B，逾期 ${x.late} 件，缺行動日 ${x.miss} 件`).join('\n')+(p.some(x=>!x.cnt)?'\n還沒報案：'+p.filter(x=>!x.cnt).map(x=>x.n).join('、'):'')+'\n今天請更新自己的案件，並補上下次行動日。'}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('已複製')}catch{toast('無法自動複製，請長按文字複製')}}
+const line=t=>'https://line.me/R/share?text='+encodeURIComponent(t);
+const lineBtn=(t,l)=>h('a',{class:'btn',href:line(t),target:'_blank',rel:'noopener'},l);
+function gate(){
+  const err=h('p',{class:'err',role:'alert'});
+  if(!api){const i=h('input',{id:'u',required:true,placeholder:'https://script.google.com/macros/s/…/exec',autocomplete:'off'});
+    return h('div',{class:'gate card'},h('h1',{},'連接後端'),h('p',{class:'mut'},'組員請直接點管理員給的邀請連結。管理員請貼上 Apps Script 部署後的網址。'),h('form',{style:'margin-top:16px',onsubmit:e=>{e.preventDefault();const x=i.value.trim().match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]{20,200})\/exec$/);if(!x)return err.textContent='網址要以 /exec 結尾，請重新複製部署網址';api=x[1];LS.set('api',api);render()}},h('label',{class:'w'},'部署網址',i),h('div',{class:'w'},err),h('button',{class:'btn pri w'},'連接')))}
+  const n=h('input',{required:true,autocomplete:'username'}),c=h('input',{type:'password',required:true,autocomplete:'current-password'}),b=h('button',{class:'btn pri w'},'登入');
+  return h('div',{class:'gate card'},h('h1',{},'第14區 業績競賽'),h('form',{style:'margin-top:16px',onsubmit:async e=>{e.preventDefault();b.disabled=true;err.textContent='';try{const r=await call('login',{name:n.value.trim(),code:c.value.trim()});token=r.token;LS.set('token',token);S=await call('load');render()}catch(x){err.textContent=x.message}b.disabled=false}},h('label',{class:'w'},'名字',n),h('label',{class:'w'},'通行碼',c),h('div',{class:'w'},err),b,h('button',{type:'button',class:'link w',onclick:()=>{api=null;LS.set('api',null);render()}},'更換後端網址')))}
+function vBoard(){const p=stats(),bud=myBuddy();
+  const goal=(t,z)=>{const e=eff(p,t,'won'),x=eff(p,t,'exp'),top=Math.max(0,...p.map(q=>q.exp)),oth=p.reduce((a,q)=>a+q.exp,0)-top;return h('section',{class:'card goal'},h('div',{},h('p',{class:'mut'},`目標 ${t}B・整組獎金 ${fmt(z,0)}`),h('p',{class:'big'},fmt(e)+'B')),h('p',{class:'gap'},e>=t?'達標':`還差 ${fmt(t-e)}B`),
+    h('div',{class:'track',role:'img','aria-label':`有效業績 ${fmt(e)}B，目標 ${t}B`},p.filter(q=>q.won>0).map(q=>h('i',{style:`width:${Math.min(q.won,t/2)/t*100}%;background:${q.col}`}))),
+    h('div',{class:'legend'},p.filter(q=>q.won>0).map(q=>h('span',{},h('b',{style:'background:'+q.col}),`${q.n} ${fmt(Math.min(q.won,t/2))}${q.won>t/2?`（已滿，另有 ${fmt(q.won-t/2)} 不計）`:''}`))),
+    h('p',{class:'mut',style:'grid-column:1/-1'},`虛線是一半，每人最多算 ${fmt(t/2,0)}B。照目前案量預期 ${fmt(x)}B`+(oth<t/2?`；最高的那位以外，其他人還缺 ${fmt(t/2-oth)}B。`:'。')))};
+  const txt=report();
+  return[goal(st('目標1'),st('獎金1')),goal(st('目標2'),st('獎金2')),
+   h('h2',{},'個人進度'),h('div',{class:'card scroll'},h('table',{},h('thead',{},h('tr',{},['組員','成交','預期','逾期','缺日期','3天內'].map(x=>h('th',{scope:'col'},x)))),h('tbody',{},p.map(q=>h('tr',{},h('td',{},q.n,!q.cnt&&h("span",{class:"mut",style:"display:block;font-size:13px"},"還沒報案")),h('td',{},fmt(q.won)),h('td',{},fmt(q.exp)),h('td',{},q.late?h('span',{class:'tag t-hot'},q.late):'0'),h('td',{},q.miss?h('span',{class:'tag t-warn'},q.miss):'0'),h('td',{},q.soon)))))),
+   bud&&budCard(bud,p),h('h2',{},'今日戰報'),h('div',{class:'card'},h('pre',{},txt),h('div',{class:'row'},h('button',{class:'btn pri',onclick:()=>copy(txt)},'複製戰報'),lineBtn(txt,'傳到 LINE')))]}
+function myBuddy(){return(S.pledges.find(p=>p.week===week(S.today)&&p.name===S.me.name)||{}).buddy}
+function budCard(n,p){const q=p.find(x=>x.n===n);if(!q)return null;const t=`${n}，今天來對一下進度：逾期 ${q.late} 件、缺行動日 ${q.miss} 件、3 天內要跑 ${q.soon} 件。有卡關的案子跟我說，我們一起想。`;return[h('h2',{},'你這週督促的夥伴'),h('div',{class:'card'},h('pre',{},t),h('div',{class:'row'},lineBtn(t,`用 LINE 提醒 ${n}`),h('button',{class:'btn',onclick:()=>{who=n;flt='';tab='案件';render();scrollTo(0,0)}},'看他的案件')))]}
+const PR=['逾期','今天','缺行動日','太久沒更新','3天內','正常','完成',''];
+function vCases(){const L=S.cases.filter(c=>(!who||c.owner===who)&&(!flt||(flt==='要處理'?PR.indexOf(remind(c))<4:c.status===flt))).sort((a,b)=>PR.indexOf(remind(a))-PR.indexOf(remind(b))||(a.nextDate||'9').localeCompare(b.nextDate||'9')||Number(b.high||0)-Number(a.high||0));
+  const sel=(l,v,o,f)=>h('select',{'aria-label':l,onchange:e=>{f(e.target.value);render()}},o.map(([a,b])=>h('option',{value:a,selected:a===v},b)));
+  return[h('div',{class:'filters'},sel('組員',who,[['','全部組員'],...S.members.map(x=>[x,x])],v=>who=v),sel('狀態',flt,[['','全部狀態'],['要處理','要處理的'],...STATUS.map(x=>[x,x])],v=>flt=v)),
+   h('div',{class:'row',style:'justify-content:space-between;margin-bottom:12px'},h('p',{class:'mut'},`${fmt(L.length,0)} 件`),h('button',{class:'btn pri',onclick:()=>editCase()},'新增案件')),
+   L.length?L.map(c=>{const r=remind(c),k=S.notes.filter(n=>n.caseId===c.id).length;return h('button',{class:'card case',onclick:()=>editCase(c)},h('strong',{},c.client),h('span',{class:'r'},r&&h('span',{class:'tag '+tagc(r)},r)),h('span',{class:'mut'},`${c.owner}・${c.product||'商品未定'}・${c.status}`),h('strong',{class:'r'},c.status==='已成交'?fmt(c.actual)+'B':c.high===''&&c.low===''?'—':c.low===c.high||c.low===''?fmt(c.high)+'B':c.high===''?fmt(c.low)+'B':`${fmt(c.low)}～${fmt(c.high)}B`),h('span',{},[c.nextDate&&md(c.nextDate),c.next].filter(Boolean).join(' ')||'還沒填下一步'),h('span',{class:'mut r'},k?`留言 ${k}`:''))}):h('p',{class:'card mut'},'沒有符合的案件。換個篩選，或新增一筆。')]}
+function editCase(c){const own=!c||c.owner===S.me.name||S.me.admin,d=$('#dlg'),v=c||{owner:S.me.name,status:'待約訪'};
+  const f=(k,l,a={},w)=>h('label',{class:w?'w':''},l,h(a.t||'input',{name:k,value:v[k]||'',...a,t:null}));
+  const s=(k,l,o)=>h('label',{},l,h('select',{name:k},o.map(x=>h('option',{value:x,selected:x===v[k]},x)))),num={type:'number',step:'any',min:0,inputmode:'decimal'};
+  const go=async(a,x,ok)=>{if(await act(a,x,ok))d.close()};
+  const form=h('form',{onsubmit:e=>{e.preventDefault();const x=Object.fromEntries(new FormData(e.target));go('saveCase',{...x,id:v.id,rev:v.rev},'已儲存')}},
+    f('client','客戶代稱（不放電話、證號、病史）',{required:true,maxlength:40},1),S.me.admin&&s('owner','業務員',S.members),s('status','狀態',STATUS),f('product','商品',{maxlength:40}),f('amount','簽單金額',{maxlength:40}),
+    f('next','下一步',{maxlength:100},1),f('nextDate','下次行動日',{type:'date'}),h('span'),f('low','預估 FYB 低（B）',num),f('high','預估 FYB 高（B）',num),f('actual','實際 FYB（成交才填）',num),f('closedDate','成交日',{type:'date'}),f('note','備註',{t:'textarea',maxlength:300},1),
+    own&&h('div',{class:'w row'},h('button',{class:'btn pri'},'儲存'),c&&h('button',{type:'button',class:'btn bad',onclick:e=>{const b=e.target;if(b.dataset.y)go('deleteCase',{id:v.id},'已刪除');else{b.dataset.y=1;b.textContent='確定刪除？'}}},'刪除')));
+  if(!own)form.querySelectorAll('input,select,textarea').forEach(x=>x.disabled=true);
+  const ns=c?S.notes.filter(n=>n.caseId===c.id):[],nt=h('input',{'aria-label':'留言',maxlength:300,required:true,placeholder:'提醒、建議或加油'});
+  d.replaceChildren(h('header',{},h('h1',{},c?c.client:'新增案件'),h('button',{class:'link',onclick:()=>d.close()},'關閉')),form,...(c?[h('h2',{},'留言'),...ns.map(n=>h('p',{style:'margin-bottom:8px;overflow-wrap:anywhere'},h('b',{},n.by),' ',n.text,' ',h('span',{class:'mut'},n.at.slice(5)))),h('form',{onsubmit:e=>{e.preventDefault();go('addNote',{caseId:c.id,text:nt.value},'已留言')}},h('div',{class:'w'},nt),h('button',{class:'btn w'},'送出留言'))]:[]));d.showModal()}
+const iso=t=>new Date(t).toISOString().slice(0,10),week=d=>{const t=Date.parse(d),w=(new Date(t).getUTCDay()+6)%7;return iso(t-w*864e5)};
+let wk=null;
+function vPledge(){wk=wk||week(S.today);const end=iso(Date.parse(wk)+6*864e5),of=n=>S.pledges.find(p=>p.week===wk&&p.name===n),mine=of(S.me.name)||{},mv=n=>{wk=iso(Date.parse(wk)+n*7*864e5);render()};
+  const f=(k,l)=>h('label',{},l,h('input',{name:k,type:'number',min:0,step:1,inputmode:'numeric',value:mine[k]||''}));
+  const res=p=>{if(!p||(p.planMeet===''&&p.planSign===''))return['未填','t-warn'];if(p.doneMeet===''&&p.doneSign==='')return['進行中',''];return +p.doneMeet>=+p.planMeet&&+p.doneSign>=+p.planSign?['達標','t-ok']:['未達標','t-hot']};
+  return[h('div',{class:'row',style:'justify-content:space-between;margin-bottom:12px'},h('button',{class:'btn',onclick:()=>mv(-1)},'上週'),h('strong',{},`${md(wk)}～${md(end)}`),h('button',{class:'btn',onclick:()=>mv(1)},'下週')),
+   h('div',{class:'card scroll'},h('table',{},h('thead',{},h('tr',{},['組員','約訪','簽單','督促','結果'].map(x=>h('th',{scope:'col'},x)))),h('tbody',{},S.members.map(n=>{const p=of(n),[t,c]=res(p),g=(a,b)=>p?`${p[a]||0}／${p[b]||0}`:'—';return h('tr',{},h('td',{},n),h('td',{},g('doneMeet','planMeet')),h('td',{},g('doneSign','planSign')),h('td',{},p&&p.buddy||'—'),h('td',{},h('span',{class:'tag '+c},t)))})))),
+   S.pledges.filter(p=>p.week===wk&&p.help).map(p=>h('p',{class:'card'},h('b',{},p.name+' 需要幫忙：'),p.help)),
+   h('h2',{},'我的承諾'),h('form',{class:'card',onsubmit:e=>{e.preventDefault();act('savePledge',{...Object.fromEntries(new FormData(e.target)),week:wk},'已儲存')}},f('planMeet','承諾約訪'),f('doneMeet','實際約訪'),f('planSign','承諾簽單'),f('doneSign','實際簽單'),h('label',{class:'w'},'我要督促誰',h('select',{name:'buddy'},['',...S.members.filter(x=>x!==S.me.name)].map(x=>h('option',{value:x,selected:x===(mine.buddy||'')},x||'還沒選')))),h('label',{class:'w'},'卡關或需要幫忙',h('textarea',{name:'help',maxlength:300,value:mine.help||''})),h('button',{class:'btn pri w'},'儲存'))]}
+function render(){const a=$('#app'),nav=$('#nav');nav.hidden=!S;if(!token||!api)return a.replaceChildren(gate());if(!S)return a.replaceChildren(h('p',{class:'gate mut'},'載入中…'),h('p',{style:'text-align:center'},h('button',{class:'link',onclick:()=>refresh()},'重新整理')));
+  const inv=location.origin+location.pathname+'?openExternalBrowser=1#s='+api;
+  a.replaceChildren(h('header',{},h('div',{},h('h1',{},{戰況:'第14區 業績競賽',案件:'案件',承諾:'每週承諾'}[tab]),h('p',{class:'mut'},clock())),h('button',{class:'link',onclick:()=>refresh()},'重新整理')),...[({戰況:vBoard,案件:vCases,承諾:vPledge})[tab]()].flat(9).filter(Boolean),
+   h('div',{class:'row',style:'justify-content:center;margin-top:20px'},h('span',{class:'mut'},S.me.name),S.me.admin&&h('button',{class:'link',onclick:()=>copy(inv)},'複製組員邀請連結'),h('button',{class:'link',onclick:()=>{token=null;S=null;LS.set('token',null);render()}},'登出')));
+  nav.replaceChildren(...['戰況','案件','承諾'].map(t=>h('button',{'aria-current':t===tab?'page':null,onclick:()=>{tab=t;render();scrollTo(0,0)}},t)))}
+render();refresh();setInterval(()=>{if(!document.hidden&&!$('#dlg').open)refresh(true)},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#dlg').open)refresh(true)});
+</script></body></html>
